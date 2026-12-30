@@ -1,0 +1,40 @@
+{
+  "models/yolo26n.onnx": {
+    "bytes": 4964682,
+    "hash": "11290f1638e7",
+    "parts": [
+      "models/yolo26n.onnx"
+    ]
+  },
+  "models/yolo26s.onnx": {
+    "bytes": 19141279,
+    "hash": "472400a815c3",
+    "parts": [
+      "models/yolo26s.onnx"
+    ]
+  },
+  "models/yolo26m.onnx": {
+    "bytes": 40983316,
+    "hash": "7cdfeaa33d06",
+    "parts": [
+      "models/yolo26m.onnx.1",
+      "models/yolo26m.onnx.2",
+      "models/yolo26m.onnx.3"
+    ]
+  },
+  "vendor/ort/ort-wasm-simd-threaded.wasm": {
+    "bytes": 14848852,
+    "hash": "4b884c203b0f",
+    "parts": [
+      "vendor/ort/ort-wasm-simd-threaded.wasm"
+    ]
+  },
+  "vendor/ort/ort-wasm-simd-threaded.asyncify.wasm": {
+    "bytes": 28747738,
+    "hash": "ca319e9539cd",
+    "parts": [
+      "vendor/ort/ort-wasm-simd-threaded.asyncify.wasm.1",
+      "vendor/ort/ort-wasm-simd-threaded.asyncify.wasm.2"
+    ]
+  }
+}

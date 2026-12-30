@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自習室座位占用偵測系統</title>
+<meta name="description" content="用 YOLO26 判斷每個座位是空位、使用中，還是物品占位。影片只在你的瀏覽器裡處理，不會上傳。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234b5463'/%3E%3Cpath d='M10 7v11h12v7M10 18v7' fill='none' stroke='%23f6f7f8' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/NotoSansTC.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/isolate.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top"><h1 id="system-name">自習室座位占用偵測系統</h1><p id="student" hidden></p></header>
+<noscript><p class="status">這個網頁需要開啟 JavaScript 才能使用。</p></noscript>
+
+<nav aria-label="步驟"><ol id="steps">
+  <li><button type="button" data-step="1"><i>1</i><span>選擇影片</span></button></li>
+  <li><button type="button" data-step="2"><i>2</i><span>設定座位</span></button></li>
+  <li><button type="button" data-step="3"><i>3</i><span>執行偵測</span></button></li>
+  <li><button type="button" data-step="4"><i>4</i><span>結果分析</span></button></li>
+</ol></nav>
+
+<main>
+<section data-page="1">
+  <div class="split">
+    <div class="wide">
+      <div id="preview"></div>
+      <div class="under"><p class="note" id="chosen">正在載入範例影片…</p>
+        <p class="note">影片只在你的瀏覽器裡處理，不會上傳。<a href="credits.html">來源與授權</a></p></div>
+    </div>
+    <div class="narrow card">
+      <h3>範例影片</h3>
+      <div id="samples"></div>
+      <label id="upload" tabindex="0"><input type="file" accept="video/*,image/*,.mkv,.heic" tabindex="-1">
+        <span>拖放檔案至此處<br><small>- 或 -</small><br>點擊選擇檔案</span></label>
+    </div>
+  </div>
+  <div class="nav"><button type="button" class="back" id="history">查看過去的紀錄</button>
+    <button type="button" class="primary" id="to-seats" disabled>下一步：設定座位</button></div>
+</section>
+
+<section data-page="2" hidden>
+  <div class="split">
+    <div class="wide"><div id="editor"><div class="canvas" tabindex="0" aria-label="座位編輯畫面"><img alt="" draggable="false"><div class="layer"></div></div></div></div>
+    <div class="narrow">
+      <div class="tile big"><span>目前座位</span><b id="seat-count">0 個</b></div>
+      <div class="card">
+        <button type="button" class="primary" id="auto">自動尋找座位</button>
+        <div class="pair"><button type="button" id="undo">復原</button><button type="button" id="clear">全部清除</button></div>
+        <p class="note" id="seat-note" role="status"></p>
+        <ul class="note">
+          <li><b>新增</b>在畫面上按住拖曳</li>
+          <li><b>調整</b>點一下座位框，再移動或拉角落</li>
+          <li><b>刪除</b>按座位框上的 ×</li>
+        </ul>
+        <p class="note">座位框要包含椅子和坐下後的整個人。</p>
+      </div>
+    </div>
+  </div>
+  <div class="nav"><button type="button" class="back" data-go="1">上一步：重新選擇影片</button>
+    <button type="button" class="primary" id="to-detect">下一步：執行偵測</button></div>
+</section>
+
+<section data-page="3" hidden>
+  <div class="split">
+    <div class="wide"><canvas id="view" width="1280" height="720"></canvas><div id="cards"></div></div>
+    <div class="narrow">
+      <div id="stats" aria-live="off"></div>
+      <div class="card" id="controls">
+        <fieldset id="model"><legend>選擇模型</legend><div>
+          <label><input type="radio" name="model" value="YOLO26n" checked><span>YOLO26n</span><small>最快</small></label>
+          <label><input type="radio" name="model" value="YOLO26s"><span>YOLO26s</span><small>平衡</small></label>
+          <label><input type="radio" name="model" value="YOLO26m"><span>YOLO26m</span><small>最準</small></label>
+        </div></fieldset>
+        <div class="pair"><button type="button" class="primary" id="start">開始偵測</button><button type="button" id="stop" disabled>停止偵測</button></div>
+        <details><summary>偵測設定</summary><div id="settings">
+          <label>信心門檻<output></output><input type="range" name="conf" min="0.1" max="0.9" step="0.05" value="0.25"></label>
+          <label>輸入解析度<select name="imgsz"><option>320</option><option>480</option><option selected>640</option><option>960</option><option>1280</option></select></label>
+          <label>運算裝置<select name="device"><option value="CPU">CPU（處理器）</option></select></label>
+          <label>每秒分析影格數<output></output><input type="range" name="sample_fps" min="1" max="15" step="1" value="5"></label>
+          <label>坐下幾秒才算使用中<output></output><input type="range" name="confirm" min="0" max="5" step="0.5" value="1"></label>
+          <label>離開幾秒才算空位<output></output><input type="range" name="leave" min="0" max="10" step="0.5" value="3"></label>
+          <label>占位幾秒算逾時<output></output><input type="range" name="limit" min="1" max="1800" step="1" value="10"></label>
+        </div></details>
+      </div>
+    </div>
+  </div>
+  <div class="nav"><button type="button" class="back" data-go="2">上一步：調整座位</button>
+    <button type="button" class="primary" id="to-result" disabled>下一步：查看結果分析</button></div>
+</section>
+
+<section data-page="4" hidden>
+  <div id="record-bar"><label for="picker">查看紀錄</label><select id="picker"></select>
+    <button type="button" class="back" id="remove">刪除這筆紀錄</button></div>
+  <div id="info"></div>
+  <div id="result">
+    <div id="media"></div>
+    <div class="card"><div id="chart"></div>
+      <div class="actions"><button type="button" id="log">下載座位變化紀錄 (CSV)</button><button type="button" id="save-media">下載結果影片</button></div></div>
+  </div>
+  <div class="card" id="versus"><div id="compare"></div>
+    <div class="actions"><button type="button" class="primary" id="rerun"></button><button type="button" id="export">下載模型比較表 (CSV)</button></div></div>
+  <div class="nav"><button type="button" class="back" data-go="3">上一步：回到執行偵測</button>
+    <button type="button" class="primary" data-go="1">分析另一部影片</button></div>
+</section>
+</main>
+<div id="toasts" role="alert"></div>
+</body>
+</html>
