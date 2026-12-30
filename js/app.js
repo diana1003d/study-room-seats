@@ -227,7 +227,9 @@ function clearDetection() {
   $('#cards').innerHTML = '';
   if (!current) return;
   media.render($('#view'), current.first, current.seats);
-  showStats(null, `共 ${current.seats.length} 個座位，選擇模型後按「開始偵測」。`);
+  // 沒有顯示卡加速時 YOLO26m 會很慢，先提醒可以換小一點的模型
+  const slow = settings().device === 'CPU' && $('#model :checked').value === 'YOLO26m';
+  showStats(null, `共 ${current.seats.length} 個座位，選擇模型後按「開始偵測」。${slow ? '\n目前用 CPU 執行，YOLO26m 會比較慢，趕時間可以改選 YOLO26s。' : ''}`);
 }
 
 function setRunning(on) {
@@ -249,7 +251,7 @@ async function start() {
   if (!current.seats.length) throw new UserError('請先回到第二步框出座位。');
   const mine = job = { cancelled: false };
   setRunning(true);
-  $('#to-result').disabled = true;
+  clearDetection();   // 清掉上一次的畫面與座位卡片，避免誤認成這次的結果
   try {
     await run(mine, current, $('#model :checked').value, settings());
   } catch (e) {
@@ -527,6 +529,8 @@ on('#save-media', 'click', async () => {
   download(blob, `偵測結果_${shown}.${ext}`);
 });
 $('#settings').addEventListener('input', showValues);
+// 換模型或運算裝置時更新提醒；已經有結果就不動，避免清掉畫面
+for (const id of ['#model', '#settings']) $(id).addEventListener('change', () => { if (!job && !shown) clearDetection(); });
 
 /** 有顯示卡加速就預設使用；軟體模擬的不算，會比處理器還慢。 */
 async function findDevices() {

@@ -217,6 +217,12 @@ table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-nu
   .timeline th, .timeline td { padding: 5px 4px; font-size: 13px; }
 }
 @media (max-width: 560px) {
+  /* 手機上只顯示編號，點選座位後才出現 ×，標籤才不會互相蓋住 */
+  #editor .box { border-width: 2px; }
+  #editor .tag { left: -2px; top: -2px; height: 17px; padding: 0 5px; font-size: 11px; border-radius: 4px; }
+  #editor .box:not(.selected) .remove { display: none; }
+  #editor .selected .tag { height: 32px; padding: 0 0 0 9px; font-size: 15px; border-radius: 7px; }
+  #editor .remove { width: 34px; height: 32px; font-size: 22px; }
   #steps button:not(.active) span { display: none; }
   #steps li:has(.active) { flex-grow: 2.4; }
 }

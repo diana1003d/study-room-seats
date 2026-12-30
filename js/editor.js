@@ -7,7 +7,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /** onChange(seats, canUndo) 會在座位改變後呼叫。回傳 { load, set, undo, clear, seats }。 */
 export function createEditor(stage, onChange) {
   const img = stage.querySelector('img'), layer = stage.querySelector('.layer');
-  let seats = [], history = [], selected = -1, drag = null;
+  let seats = [], history = [], selected = -1, drag = null, pressed = -1;
 
   function point(e) {
     const r = img.getBoundingClientRect();
@@ -85,7 +85,8 @@ export function createEditor(stage, onChange) {
   stage.addEventListener('pointerdown', e => {
     if (e.button || drag || !img.naturalWidth) return;
     stage.focus({ preventScroll: true });
-    if (e.target.closest('.remove')) return;
+    pressed = e.target.closest('.remove') ? Number(e.target.closest('.box').dataset.i) : -1;
+    if (pressed >= 0) return;
     e.preventDefault();
     const hit = Number(e.target.closest('.box')?.dataset.i ?? -1), corner = e.target.dataset.corner;
     drag = { mode: corner ? 'resize' : hit >= 0 && hit === selected ? 'move' : 'new', corner, hit, start: point(e), before: copy(seats) };
@@ -116,7 +117,10 @@ export function createEditor(stage, onChange) {
   stage.addEventListener('pointercancel', () => finish(true));
   stage.addEventListener('click', e => {
     const button = e.target.closest('.remove');
-    if (button) removeSeat(Number(button.closest('.box').dataset.i));
+    if (!button) return;
+    // 手機上點選座位後 × 才出現，要從按下時就在 × 上才刪除，避免同一次點擊誤刪；detail 為 0 代表用鍵盤按
+    const i = Number(button.closest('.box').dataset.i);
+    if (i === pressed || !e.detail) removeSeat(i);
   });
   stage.addEventListener('keydown', e => {
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) removeSeat(selected);
